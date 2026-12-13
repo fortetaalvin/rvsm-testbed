@@ -4,8 +4,8 @@
 # ahead of the host firewall, so a plain "7474:7474" would be reachable from the
 # internet even with ufw active. Reach the web UIs through an SSH tunnel.
 #
-# Memory is the binding constraint on small hosts (the reference host has 11 GiB
-# shared with other services), so every service has a limit.
+# Memory is the binding constraint on small hosts (the development machine had
+# 12 GB shared with other services), so every service has a limit.
 #
 #   docker compose --env-file ../.env up -d                       # neo4j + bridge
 #   docker compose --env-file ../.env --profile ollama up -d      # + a model server, if you have none
@@ -73,7 +73,8 @@ services:
         # The 4B proposer needs about 3.5 GB; raise this for larger models.
         limits: {memory: 6G, cpus: "4.0"}
 
-  # Optional orchestration: schedules runs and receives algedonic halt notices.
+  # Optional: receives halt notices from the run loop (docker/n8n/halt_notices.json).
+  # Runs themselves are started from the host (make pilot / make main), not by n8n.
   n8n:
     profiles: ["orchestration"]
     image: n8nio/n8n:1.62.1
@@ -86,6 +87,8 @@ services:
       - N8N_DIAGNOSTICS_ENABLED=false
       - N8N_VERSION_NOTIFICATIONS_ENABLED=false
       - N8N_TEMPLATES_ENABLED=false
+      # Shared secret checked by the halt-notice workflow (docker/n8n/halt_notices.json).
+      - RVSM_NOTIFY_TOKEN=${RVSM_NOTIFY_TOKEN:-}
     volumes:
       - n8n_data:/home/node/.n8n
     deploy:

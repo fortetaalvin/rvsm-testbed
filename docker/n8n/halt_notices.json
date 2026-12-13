@@ -1,0 +1,87 @@
+{
+  "name": "RVSM halt notices",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rvsm-halt",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Halt notice",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "rvsm-halt"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {"caseSensitive": true, "typeValidation": "strict"},
+          "conditions": [
+            {
+              "id": "token",
+              "leftValue": "={{ $json.headers['x-rvsm-token'] }}",
+              "rightValue": "={{ $env.RVSM_NOTIFY_TOKEN }}",
+              "operator": {"type": "string", "operation": "equals"}
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "check-token",
+      "name": "Token matches",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.body.kind === 'hard_kill' ? 'RVSM HARD KILL' : 'RVSM algedonic halt' }} in {{ $json.body.run_id }} at iteration {{ $json.body.iteration }}. {{ $json.body.reason || ('pain ' + $json.body.pain + ', rolled back to v' + $json.body.rolled_back_to) }}{{ $json.body.kind === 'hard_kill' ? ' The run will not resume until a logged human restart (python3 -m testbed.runner.loop restart --reason ...).' : '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format",
+      "name": "Format message (attach email/chat node here)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, -80]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {}},
+      "id": "ok",
+      "name": "Respond ok",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, -80]
+    },
+    {
+      "parameters": {"respondWith": "json", "responseBody": "={{ { ok: false } }}", "options": {"responseCode": 403}},
+      "id": "forbidden",
+      "name": "Respond 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [440, 100]
+    }
+  ],
+  "connections": {
+    "Halt notice": {"main": [[{"node": "Token matches", "type": "main", "index": 0}]]},
+    "Token matches": {"main": [
+      [{"node": "Format message (attach email/chat node here)", "type": "main", "index": 0}],
+      [{"node": "Respond 403", "type": "main", "index": 0}]
+    ]},
+    "Format message (attach email/chat node here)": {"main": [[{"node": "Respond ok", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

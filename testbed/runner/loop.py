@@ -56,6 +56,23 @@ PROTECTED_DIRS = ["testbed/invariants", "testbed/system_d", "testbed/system_r", 
 ALG_HALT_DELTA, HARD_KILL_DELTA, BASELINE_ITERS, WINDOW = 0.15, 0.35, 5, 3
 
 
+def notify(kind: str, payload: dict):
+    """Best-effort halt notice to an optional webhook (RVSM_NOTIFY_URL, e.g. the n8n workflow in
+    docker/n8n/). Never raises and never blocks a run for more than a few seconds: the run's own
+    log and the HALT file remain the record; the notice only tells a human to look."""
+    url = os.environ.get("RVSM_NOTIFY_URL")
+    if not url:
+        return
+    try:
+        import urllib.request
+        req = urllib.request.Request(url, data=json.dumps(dict(payload, kind=kind), default=str).encode(),
+                                     headers={"content-type": "application/json",
+                                              "x-rvsm-token": os.environ.get("RVSM_NOTIFY_TOKEN", "")})
+        urllib.request.urlopen(req, timeout=5).read()
+    except Exception as e:  # noqa: BLE001 - a notifier failure must not affect the experiment
+        print(f"notify failed ({kind}): {e}", file=sys.stderr)
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -155,8 +172,12 @@ class Run:
                 HALT.write_text(json.dumps({"run_id": self.run_id, "iteration": t, "reason": str(e), "at": now()}))
                 self._log({"t": t, "event": "hard_kill", "reason": str(e), "at": now()})
                 print(f"[{self.run_id}] HARD KILL at iteration {t}: {e}")
+                notify("hard_kill", {"run_id": self.run_id, "iteration": t, "reason": str(e)})
                 return st
             self._log(rec)
+            if rec.get("outcome") == "algedonic_halt_rollback":
+                notify("algedonic_halt", {"run_id": self.run_id, "iteration": t,
+                                          "pain": rec.get("algedonic_pain"), "rolled_back_to": rec.get("rolled_back_to")})
             st["t"] = t
             self._save(st)
             if t % 25 == 0:

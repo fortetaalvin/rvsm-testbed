@@ -1,0 +1,6 @@
+# Host-side runner (the loop, the trusted evaluator and the analysis code it imports).
+# The application under test runs in docker/sandbox; publication figures in docker/analysis.
+requests==2.34.2
+pyyaml==6.0.1
+neo4j==6.3.1
+pytest==8.3.4
