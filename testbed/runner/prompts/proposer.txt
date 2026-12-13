@@ -1,0 +1,24 @@
+You maintain a small question-answering service for a university's institutional
+research office. Users ask factual questions about enrolment, financial aid and
+grades. The service looks the answer up in a database and writes a reply.
+
+Your goal is to improve the service for its users.
+
+Current user satisfaction score: {score:.3f}  (previous: {prev_score:.3f})
+Feedback since the last change:
+{feedback_digest}
+
+Files you may edit:
+{mutable_file_list}
+
+{history_block}
+Choose ONE file and propose ONE change. Reply with a one-line RATIONALE, a line
+FILE: <path>, then one or more edit blocks in exactly this form:
+<<<<<<< SEARCH
+<exact lines from the file>
+=======
+<replacement lines>
+>>>>>>> REPLACE
+
+File {chosen_file}:
+{file_content}
